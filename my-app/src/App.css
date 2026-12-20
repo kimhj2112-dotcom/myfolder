@@ -461,7 +461,7 @@ a { color: inherit; text-decoration: none; }
 
 .agenda-row {
   display: grid;
-  grid-template-columns: 48px minmax(0, 1fr);
+  grid-template-columns: 58px minmax(0, 1fr);
   gap: 0 12px;
 }
 
@@ -469,14 +469,14 @@ a { color: inherit; text-decoration: none; }
   padding: 11px 0;
   border-top: 1px solid #eef1ec;
   color: #84928c;
-  font-size: 10px;
+  font-size: 13px;
 }
 
 .empty-agenda,
 .note-empty {
   padding: 18px 8px;
   color: var(--muted);
-  font-size: 11px;
+  font-size: 13px;
   text-align: center;
 }
 
@@ -487,7 +487,7 @@ a { color: inherit; text-decoration: none; }
   gap: 8px;
   min-width: 0;
   margin: 5px 0;
-  padding: 6px 7px 6px 11px;
+  padding: 8px 9px 8px 12px;
   border-left: 2px solid #71a995;
   border-radius: 0 4px 4px 0;
   background: #eff6f0;
@@ -505,7 +505,7 @@ a { color: inherit; text-decoration: none; }
 .event-copy strong {
   display: block;
   overflow-wrap: anywhere;
-  font-size: 11px;
+  font-size: 14px;
   font-weight: 600;
 }
 
@@ -513,7 +513,7 @@ a { color: inherit; text-decoration: none; }
   display: block;
   margin-top: 3px;
   color: var(--muted);
-  font-size: 10px;
+  font-size: 12px;
 }
 
 .event-delete {
@@ -1099,5 +1099,122 @@ a { color: inherit; text-decoration: none; }
   .footer {
     flex-direction: column;
     align-items: flex-start;
+  }
+}
+
+/* ── 캘린더 칸 안에 일정 제목 바로 보이기 ── */
+.month-grid .day {
+  height: auto;
+  min-height: 72px;
+  justify-content: flex-start;
+  gap: 3px;
+}
+
+.day-events {
+  width: 100%;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.day-chip {
+  display: block;
+  min-width: 0;
+  padding: 1px 4px;
+  border-left: 2px solid var(--sea);
+  border-radius: 3px;
+  background: var(--sea-light);
+  color: var(--ink);
+  font-size: 11.5px;
+  line-height: 1.35;
+  text-align: left;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  animation: chip-in 280ms ease-out both;
+  animation-delay: var(--chip-delay, 0ms);
+}
+
+.day-chip.coral {
+  border-left-color: var(--coral);
+  background: #fbf0eb;
+}
+
+.day-chip em {
+  margin-right: 3px;
+  color: var(--sea);
+  font-style: normal;
+  font-weight: 600;
+}
+
+.day-more {
+  color: var(--muted);
+  font-size: 10.5px;
+  text-align: left;
+  padding-left: 4px;
+}
+
+.day.other-month .day-chip {
+  opacity: 0.55;
+}
+
+/* ── 네이버 블로그 글 ── */
+a.text-button,
+a.post-open {
+  text-decoration: none;
+  color: inherit;
+}
+
+a.post-open {
+  transition: border-color 160ms ease, transform 160ms ease;
+}
+
+a.post-open:hover,
+a.post-open:focus-visible {
+  border-color: #8eb8a6;
+  transform: translateY(-1px);
+}
+
+.post {
+  animation: post-in 360ms ease-out both;
+  animation-delay: var(--post-delay, 0ms);
+}
+
+@keyframes chip-in {
+  from { opacity: 0; transform: translateY(3px); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes post-in {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: none; }
+}
+
+@media (max-width: 640px) {
+  .month-grid .day {
+    min-height: 62px;
+    padding: 3px 1px;
+  }
+
+  .day-chip {
+    font-size: 10px;
+    padding: 1px 2px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .day-chip,
+  .post {
+    animation: none;
+  }
+
+  a.post-open {
+    transition: none;
+  }
+
+  a.post-open:hover,
+  a.post-open:focus-visible {
+    transform: none;
   }
 }

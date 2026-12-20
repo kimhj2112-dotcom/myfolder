@@ -9,10 +9,10 @@ const navItems = [
   { label: '뉴스', href: '#news' },
 ]
 
-const posts = [
-  { date: '28', month: 'SEP', title: '파도 소리를 따라 걷던 오후', meta: '일상 · 3분 읽기' },
-  { date: '21', month: 'SEP', title: '요즘의 작은 기쁨을 모아', meta: '기록 · 2분 읽기' },
-]
+// 네이버 블로그 최근 글 (개발 서버가 RSS 를 받아 JSON 으로 넘겨 줍니다)
+const blogApiUrl = '/api/naver-blog'
+const blogRefreshInterval = 15 * 60 * 1000
+const monthNames = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC']
 
 const dots = ['일', '월', '화', '수', '목', '금', '토']
 
@@ -32,12 +32,27 @@ const defaultNotes = [
   },
 ]
 
-const defaultEvents = {
-  '2026-10-01': [
-    { id: 'brainstorm', time: '09:00', title: '브레인스토밍 회의', detail: '마케팅 전략 공유', accent: 'green' },
-    { id: 'review', time: '13:30', title: '프로젝트 리뷰', detail: 'UI 개선 사항 정리', accent: 'coral' },
-    { id: 'dinner', time: '18:45', title: '저녁 약속', detail: '연희와 스터디 카페', accent: 'green' },
-  ],
+// 일정은 Google 캘린더가 원본입니다. scripts/sync-calendar.mjs 가 매일 07:00에 이 파일을 갱신합니다.
+const calendarDataUrl = '/google-calendar.json'
+const calendarRefreshInterval = 10 * 60 * 1000
+
+function googleCalendarEventUrl({ title, date, time, detail }) {
+  const compact = (value) => value.replaceAll('-', '').replaceAll(':', '')
+  const start = new Date(`${date}T${time}:00`)
+  const end = new Date(start.getTime() + 60 * 60 * 1000)
+  const endDate = `${end.getFullYear()}${String(end.getMonth() + 1).padStart(2, '0')}${String(end.getDate()).padStart(2, '0')}`
+  const endTime = `${String(end.getHours()).padStart(2, '0')}${String(end.getMinutes()).padStart(2, '0')}00`
+  const params = new URLSearchParams({
+    text: title,
+    dates: `${compact(date)}T${compact(time)}00/${endDate}T${endTime}`,
+    ctz: 'Asia/Seoul',
+  })
+  if (detail) params.set('details', detail)
+  return `https://calendar.google.com/calendar/render?action=TEMPLATE&${params}`
+}
+
+function formatSyncTime(iso) {
+  return new Intl.DateTimeFormat('ko-KR', { month: 'long', day: 'numeric', hour: '2-digit', minute: '2-digit' }).format(new Date(iso))
 }
 
 function loadStoredValue(key, fallback) {
@@ -62,7 +77,30 @@ function dateKey(date) {
   return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`
 }
 
-const todayKey = dateKey(new Date())
+const weatherApiUrl = 'https://api.open-meteo.com/v1/forecast?latitude=37.5665&longitude=126.978&current=temperature_2m,weather_code&timezone=Asia%2FSeoul'
+const weatherRefreshInterval = 30 * 60 * 1000
+const clockInterval = 60 * 1000
+
+function describeWeather(code) {
+  if (code === 0) return '맑음'
+  if (code <= 2) return '구름 조금'
+  if (code === 3) return '흐림'
+  if (code <= 48) return '안개'
+  if (code <= 57) return '이슬비'
+  if (code <= 67) return '비'
+  if (code <= 77) return '눈'
+  if (code <= 82) return '소나기'
+  if (code <= 86) return '눈 소나기'
+  return '뇌우'
+}
+
+function greetingFor(date) {
+  const hour = date.getHours()
+  if (hour >= 5 && hour < 12) return '좋은 아침이에요'
+  if (hour >= 12 && hour < 18) return '좋은 오후예요'
+  if (hour >= 18 && hour < 22) return '편안한 저녁이에요'
+  return '고요한 밤이에요'
+}
 const newsFeedUrl = 'https://news.google.com/rss?hl=ko&gl=KR&ceid=KR:ko'
 const newsApiUrl = `https://api.rss2json.com/v1/api.json?rss_url=${encodeURIComponent(newsFeedUrl)}`
 const newsRefreshInterval = 15 * 60 * 1000
@@ -232,11 +270,18 @@ function Icon({ name }) {
 }
 
 function App() {
-  const [selectedDate, setSelectedDate] = useState(() => new Date(2026, 9, 1))
+  const [now, setNow] = useState(() => new Date())
+  const [selectedDate, setSelectedDate] = useState(() => new Date())
+  const [weather, setWeather] = useState(null)
   const [calendarView, setCalendarView] = useState('month')
   const [tasks, setTasks] = useState(() => loadStoredValue('pado-tasks', defaultTasks))
   const [taskInput, setTaskInput] = useState('')
-  const [events, setEvents] = useState(() => loadStoredValue('pado-events', defaultEvents))
+  const [events, setEvents] = useState({})
+  const [calendarSyncedAt, setCalendarSyncedAt] = useState('')
+  const [calendarStatus, setCalendarStatus] = useState('loading')
+  const [calendarReloadKey, setCalendarReloadKey] = useState(0)
+  const [isSyncingCalendar, setIsSyncingCalendar] = useState(false)
+  const [calendarMessage, setCalendarMessage] = useState('')
   const [notes, setNotes] = useState(() => loadStoredValue('pado-notes', defaultNotes))
   const [activeNoteId, setActiveNoteId] = useState(() => notes[0]?.id ?? null)
   const [isAddingEvent, setIsAddingEvent] = useState(false)
@@ -248,6 +293,8 @@ function App() {
   const [newsUpdatedAt, setNewsUpdatedAt] = useState('')
   const [newsPaused, setNewsPaused] = useState(false)
   const [newsReloadKey, setNewsReloadKey] = useState(0)
+  const [blog, setBlog] = useState({ status: 'loading', posts: [] })
+  const [blogReloadKey, setBlogReloadKey] = useState(0)
 
   const calendarDays = createCalendarDays(selectedDate)
   const selectedWeekStart = new Date(
@@ -263,16 +310,66 @@ function App() {
       selectedWeekStart.getDate() + 7,
     ))
   const selectedKey = dateKey(selectedDate)
-  const selectedEvents = [...(events[selectedKey] ?? [])].sort((first, second) => first.time.localeCompare(second.time))
+  const selectedEvents = [...(events[selectedKey] ?? [])].sort((first, second) => (first.sortKey ?? first.time).localeCompare(second.sortKey ?? second.time))
   const activeNote = notes.find((note) => note.id === activeNoteId) ?? null
   const monthLabel = new Intl.DateTimeFormat('ko-KR', { year: 'numeric', month: 'long' }).format(selectedDate)
+  const todayKey = dateKey(now)
   const newsPageCount = Math.max(1, Math.ceil(newsItems.length / 5))
   const newsStart = newsPage * 5
   const visibleNews = newsItems.slice(newsStart, newsStart + 5)
 
   useEffect(() => saveStoredValue('pado-tasks', tasks), [tasks])
-  useEffect(() => saveStoredValue('pado-events', events), [events])
+
+  useEffect(() => {
+    let isActive = true
+    async function loadCalendar() {
+      try {
+        const response = await fetch(calendarDataUrl, { cache: 'no-store' })
+        const isJson = response.headers.get('content-type')?.includes('json')
+        if (!response.ok || !isJson) {
+          if (isActive) setCalendarStatus('missing')
+          return
+        }
+        const data = await response.json()
+        if (isActive) {
+          setEvents(data.events ?? {})
+          setCalendarSyncedAt(data.syncedAt ?? '')
+          setCalendarStatus('ready')
+        }
+      } catch {
+        if (isActive) setCalendarStatus((status) => status === 'ready' ? status : 'error')
+      }
+    }
+    loadCalendar()
+    const timer = window.setInterval(loadCalendar, calendarRefreshInterval)
+    return () => {
+      isActive = false
+      window.clearInterval(timer)
+    }
+  }, [calendarReloadKey])
   useEffect(() => saveStoredValue('pado-notes', notes), [notes])
+
+  useEffect(() => {
+    let isActive = true
+    async function loadBlog() {
+      try {
+        const query = blogReloadKey > 0 ? '?refresh=1' : ''
+        const response = await fetch(`${blogApiUrl}${query}`, { cache: 'no-store' })
+        const isJson = response.headers.get('content-type')?.includes('json')
+        if (!isJson) throw new Error('블로그 서버에 연결하지 못했어요.')
+        const data = await response.json()
+        if (isActive) setBlog(data)
+      } catch (error) {
+        if (isActive) setBlog((current) => current.posts.length ? current : { status: 'error', error: error.message, posts: [] })
+      }
+    }
+    loadBlog()
+    const timer = window.setInterval(loadBlog, blogRefreshInterval)
+    return () => {
+      isActive = false
+      window.clearInterval(timer)
+    }
+  }, [blogReloadKey])
 
   useEffect(() => {
     let isActive = true
@@ -315,6 +412,60 @@ function App() {
       window.clearInterval(refreshTimer)
     }
   }, [newsReloadKey])
+
+  useEffect(() => {
+    const tick = () => {
+      const next = new Date()
+      setNow((previous) => {
+        const previousKey = dateKey(previous)
+        if (dateKey(next) !== previousKey) {
+          // 자정이 지나면 오늘을 보고 있던 캘린더도 새 날짜로 넘깁니다.
+          setSelectedDate((selected) => dateKey(selected) === previousKey ? next : selected)
+        }
+        return next
+      })
+    }
+    const timer = window.setInterval(tick, clockInterval)
+    return () => window.clearInterval(timer)
+  }, [])
+
+  useEffect(() => {
+    let isActive = true
+    async function refreshWeather() {
+      try {
+        const response = await fetch(weatherApiUrl, { cache: 'no-store' })
+        if (!response.ok) throw new Error(`HTTP ${response.status}`)
+        const data = await response.json()
+        if (isActive && data.current) {
+          setWeather({
+            temperature: Math.round(data.current.temperature_2m),
+            description: describeWeather(data.current.weather_code),
+          })
+        }
+      } catch {
+        // 날씨를 못 불러오면 이전 값을 그대로 둡니다.
+      }
+    }
+    refreshWeather()
+    const timer = window.setInterval(refreshWeather, weatherRefreshInterval)
+    return () => {
+      isActive = false
+      window.clearInterval(timer)
+    }
+  }, [newsReloadKey])
+
+  useEffect(() => {
+    // 폰 화면을 다시 켜거나 탭으로 돌아오면 바로 최신 내용으로 갱신합니다.
+    function handleVisibility() {
+      if (document.visibilityState === 'visible') {
+        setNow(new Date())
+        setNewsReloadKey((key) => key + 1)
+        setCalendarReloadKey((key) => key + 1)
+      }
+    }
+    document.addEventListener('visibilitychange', handleVisibility)
+    return () => document.removeEventListener('visibilitychange', handleVisibility)
+  }, [])
 
   useEffect(() => {
     if (newsPaused || newsPageCount < 2) return undefined
@@ -360,22 +511,29 @@ function App() {
       setEventError('일정 이름, 날짜, 시간을 입력해 주세요.')
       return
     }
-    const newEvent = { id: createId(), title, time, detail, accent: 'green' }
-    setEvents((currentEvents) => ({
-      ...currentEvents,
-      [date]: [...(currentEvents[date] ?? []), newEvent],
-    }))
+    // 일정은 Google 캘린더에만 저장합니다. 저장 화면을 열고, 동기화되면 달력에 나타납니다.
+    window.open(googleCalendarEventUrl({ title, date, time, detail }), '_blank', 'noopener')
     const [year, month, day] = date.split('-').map(Number)
     setSelectedDate(new Date(year, month - 1, day))
     setIsAddingEvent(false)
     setEventError('')
+    setCalendarMessage('Google 캘린더에서 저장한 뒤 "지금 동기화"를 누르면 바로 반영돼요.')
   }
 
-  function deleteEvent(id) {
-    setEvents((currentEvents) => ({
-      ...currentEvents,
-      [selectedKey]: currentEvents[selectedKey].filter((item) => item.id !== id),
-    }))
+  async function syncCalendarNow() {
+    setIsSyncingCalendar(true)
+    setCalendarMessage('')
+    try {
+      const response = await fetch('/api/sync-calendar', { method: 'POST' })
+      const result = await response.json().catch(() => ({}))
+      if (!response.ok) throw new Error(result.error || `HTTP ${response.status}`)
+      setCalendarMessage('')
+      setCalendarReloadKey((key) => key + 1)
+    } catch (error) {
+      setCalendarMessage(`동기화 실패: ${error.message}`)
+    } finally {
+      setIsSyncingCalendar(false)
+    }
   }
 
   return (
@@ -408,10 +566,10 @@ function App() {
           <div className="hero-copy">
             <p className="eyebrow">
               {new Intl.DateTimeFormat('en-US', { weekday: 'long', month: 'long', day: '2-digit' })
-                .format(selectedDate).toUpperCase()}
+                .format(now).toUpperCase()}
             </p>
             <h1>
-              좋은 아침이에요,<br />
+              {greetingFor(now)},<br />
               <span>현진님.</span> 오늘은 어떤 하루를 만들까요?
             </h1>
             <p className="hero-sub">마음은 가볍게, 하루의 리듬은 나답게.</p>
@@ -420,8 +578,8 @@ function App() {
           <div className="hero-meta" aria-label="서울 날씨">
             <span className="weather-icon"><Icon name="sun" /></span>
             <div className="weather-meta">
-              <strong>22°</strong>
-              <span>서울 · 맑음</span>
+              <strong>{weather ? `${weather.temperature}°` : '--°'}</strong>
+              <span>서울 · {weather ? weather.description : '불러오는 중'}</span>
             </div>
           </div>
         </section>
@@ -461,18 +619,30 @@ function App() {
             <div className={`week ${calendarView === 'month' ? 'month-grid' : ''}`}>
               {visibleDays.map((date) => {
                 const key = dateKey(date)
+                const dayEvents = events[key] ?? []
+                const chipLimit = calendarView === 'month' ? 2 : 3
                 return (
                   <button
                     key={key}
                     type="button"
                     className={`day ${date.getMonth() !== selectedDate.getMonth() ? 'other-month' : ''} ${key === selectedKey ? 'selected' : ''} ${key === todayKey ? 'today' : ''}`}
-                    aria-label={`${date.getMonth() + 1}월 ${date.getDate()}일`}
+                    aria-label={`${date.getMonth() + 1}월 ${date.getDate()}일${dayEvents.length ? `, 일정 ${dayEvents.length}개: ${dayEvents.map((item) => item.title).join(', ')}` : ''}`}
                     aria-pressed={key === selectedKey}
                     onClick={() => setSelectedDate(date)}
                   >
                     {calendarView === 'week' && <span className="weekday-label">{dots[date.getDay()]}</span>}
                     <strong>{date.getDate()}</strong>
-                    {events[key]?.length ? <span className="day-dot" /> : null}
+                    {dayEvents.length > 0 && (
+                      <span className="day-events" aria-hidden="true">
+                        {dayEvents.slice(0, chipLimit).map((item, index) => (
+                          <span key={item.id} className={`day-chip ${item.accent === 'coral' ? 'coral' : ''}`} style={{ '--chip-delay': `${index * 60}ms` }}>
+                            {item.time !== '종일' && calendarView === 'week' && <em>{item.time}</em>}
+                            {item.title}
+                          </span>
+                        ))}
+                        {dayEvents.length > chipLimit && <span className="day-more">+{dayEvents.length - chipLimit}</span>}
+                      </span>
+                    )}
                   </button>
                 )
               })}
@@ -487,12 +657,13 @@ function App() {
                       <strong>{item.title}</strong>
                       <span>{item.detail}</span>
                     </div>
-                    <button type="button" className="event-delete" aria-label={`${item.title} 일정 삭제`} onClick={() => deleteEvent(item.id)}>
-                      <Icon name="trash-2" />
-                    </button>
                   </div>
                 </div>
-              )) : <p className="empty-agenda">선택한 날짜에 일정이 없어요.</p>}
+              )) : <p className="empty-agenda">
+                {calendarStatus === 'missing'
+                  ? 'Google 캘린더가 아직 연결되지 않았어요.'
+                  : calendarStatus === 'loading' ? '일정을 불러오는 중이에요.' : '선택한 날짜에 일정이 없어요.'}
+              </p>}
             </div>
           </section>
 
@@ -528,26 +699,48 @@ function App() {
             <div className="section-heading">
               <div>
                 <h2><Icon name="book-open-text" /> 최근 블로그</h2>
-                <p>기록해 둔 생각의 조각들</p>
+                <p role="status">
+                  {blog.status === 'ready'
+                    ? `네이버 블로그 · ${blog.posts.length}개 글 자동 불러옴`
+                    : blog.status === 'missing'
+                      ? '네이버 블로그 ID 를 연결해 주세요'
+                      : blog.status === 'error' ? '블로그를 불러오지 못했어요' : '네이버 블로그를 불러오는 중'}
+                </p>
               </div>
-              <button className="text-button" type="button" onClick={() => document.getElementById('notes')?.scrollIntoView({ behavior: 'smooth' })}>
-                <Icon name="square-pen" /> 글쓰기
-              </button>
+              <div className="note-actions">
+                <button className="text-button news-refresh" type="button" aria-label="블로그 새로고침" onClick={() => setBlogReloadKey((key) => key + 1)}>
+                  <Icon name="refresh-cw" />
+                </button>
+                <a className="text-button" href={blog.blogUrl ? `${blog.blogUrl}/postwrite` : 'https://blog.naver.com'} target="_blank" rel="noopener noreferrer">
+                  <Icon name="square-pen" /> 글쓰기
+                </a>
+              </div>
             </div>
 
             <div className="post-list">
-              {posts.map((post) => (
-                <article className="post" key={post.title}>
-                  <div className="post-date">
-                    <strong>{post.date}</strong>
-                    <span>{post.month}</span>
-                  </div>
-                  <button type="button" className="post-open" onClick={() => window.alert(`${post.title}\n\n블로그 상세 화면은 아직 준비 중입니다.`)}>
-                    <p className="post-title">{post.title}</p>
-                    <span className="post-meta">{post.meta}</span>
-                  </button>
-                </article>
-              ))}
+              {blog.posts.length ? blog.posts.map((post, index) => {
+                const published = new Date(post.publishedAt)
+                return (
+                  <article className="post" key={post.href} style={{ '--post-delay': `${index * 70}ms` }}>
+                    <div className="post-date">
+                      <strong>{String(published.getDate()).padStart(2, '0')}</strong>
+                      <span>{monthNames[published.getMonth()]}</span>
+                    </div>
+                    <a className="post-open" href={post.href} target="_blank" rel="noopener noreferrer">
+                      <p className="post-title">{post.title}</p>
+                      <span className="post-meta">{post.category} · {post.readMinutes}분 읽기</span>
+                    </a>
+                  </article>
+                )
+              }) : (
+                <p className="empty-agenda">
+                  {blog.status === 'missing'
+                    ? 'my-app/blog.config.json 에 {"naverBlogId": "내 블로그 ID"} 를 적으면 최근 글이 자동으로 보여요.'
+                    : blog.status === 'error'
+                      ? `${blog.error ?? '연결 오류'} · 새로고침을 눌러 다시 시도해 주세요.`
+                      : blog.status === 'ready' ? '아직 공개된 글이 없어요.' : '최근 글을 가져오는 중이에요.'}
+                </p>
+              )}
             </div>
           </section>
 
@@ -656,10 +849,18 @@ function App() {
         <section className="connect-row" aria-label="Google 서비스 연결">
           <span className="google-mark">G</span>
           <div className="connect-copy">
-            <strong>Google 캘린더 일정 공유</strong>
-            <span>연결하면 저장된 일정과 새 일정을 기본 캘린더로 보냅니다.</span>
+            <strong>Google 캘린더 동기화</strong>
+            <span role="status">
+              {calendarMessage || (calendarStatus === 'ready'
+                ? `마지막 동기화 ${formatSyncTime(calendarSyncedAt)} · 매일 오전 7시 자동 동기화`
+                : calendarStatus === 'missing'
+                  ? '아직 동기화된 일정이 없어요. iCal 주소 설정 후 동기화해 주세요.'
+                  : calendarStatus === 'error' ? '일정 파일을 불러오지 못했어요.' : '일정을 불러오는 중이에요.')}
+            </span>
           </div>
-          <button type="button" className="connect-button" onClick={() => window.alert('Google 캘린더 연동은 OAuth 설정 후 사용할 수 있어요.')}>연결 설정</button>
+          <button type="button" className="connect-button" disabled={isSyncingCalendar} onClick={syncCalendarNow}>
+            {isSyncingCalendar ? '동기화 중…' : '지금 동기화'}
+          </button>
         </section>
       </main>
 
@@ -683,7 +884,7 @@ function App() {
             {eventError && <p className="form-error" role="alert">{eventError}</p>}
             <div className="dialog-actions">
               <button type="button" className="cancel-button" onClick={() => setIsAddingEvent(false)}>취소</button>
-              <button type="submit" className="connect-button">일정 저장</button>
+              <button type="submit" className="connect-button">Google 캘린더에서 저장</button>
             </div>
           </form>
         </div>

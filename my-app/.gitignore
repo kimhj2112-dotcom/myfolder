@@ -22,3 +22,12 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# Google 캘린더 동기화 (비공개 iCal 주소와 개인 일정 데이터)
+calendar.config.json
+public/google-calendar.json
+public/google-calendar.json.tmp
+logs/
+
+# 네이버 블로그 ID
+blog.config.json
