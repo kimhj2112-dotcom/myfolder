@@ -1,0 +1,216 @@
+.movie-booking {
+  margin-top: 16px;
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+}
+
+.movie-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.movie-head h3 {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin: 0;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.movie-head h3 svg { color: var(--coral); }
+
+.movie-head h3 span {
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 500;
+}
+
+.browser-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: var(--sea-light);
+  color: var(--sea);
+  font-size: 10px;
+  font-weight: 600;
+}
+
+.browser-badge.ego { background: #ece8f7; color: #5b46a8; }
+
+.movie-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.chain-toggle {
+  display: flex;
+  gap: 2px;
+  padding: 2px;
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  background: #f5f7f2;
+}
+
+.chain-button {
+  padding: 4px 10px;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.chain-button.active { background: var(--white); color: var(--ink); box-shadow: 0 1px 3px rgba(36, 67, 58, 0.1); }
+.chain-button.cgv.active { color: #d1322f; }
+.chain-button.megabox.active { color: #503396; }
+
+.movie-controls select {
+  padding: 5px 6px;
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  background: var(--white);
+  color: var(--ink);
+  font: inherit;
+  font-size: 11px;
+}
+
+.movie-search {
+  margin-left: auto;
+  padding: 6px 12px;
+  border: 0;
+  border-radius: 5px;
+  background: var(--sea);
+  color: #fff;
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.movie-search:disabled,
+.book-button:disabled { opacity: 0.55; cursor: progress; }
+
+.movie-empty {
+  margin: 12px 0 0;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.movie-empty.busy {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.movie-empty.busy svg { animation: movie-spin 1.4s linear infinite; }
+
+@keyframes movie-spin { to { transform: rotate(360deg); } }
+
+.movie-alert {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-top: 12px;
+  padding: 10px 12px;
+  border-radius: 6px;
+  background: #fbeee9;
+  color: #8a3f2b;
+  font-size: 12px;
+}
+
+.movie-alert.login { background: #fdf5e1; color: #7a5a12; }
+.movie-alert.ok { background: var(--sea-light); color: #0f5a52; }
+
+.movie-link {
+  align-self: flex-start;
+  margin-top: 2px;
+  color: inherit;
+  font-weight: 700;
+  text-decoration: underline;
+}
+
+.movie-hint { font-size: 11px; opacity: 0.85; }
+
+.movie-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  max-height: 320px;
+  margin-top: 12px;
+  overflow-y: auto;
+}
+
+.movie-title {
+  display: block;
+  margin-bottom: 5px;
+  font-size: 12px;
+}
+
+.showtimes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.showtime {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 58px;
+  padding: 5px 7px;
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  background: var(--white);
+  cursor: pointer;
+}
+
+.showtime b { font-size: 12px; }
+.showtime em { font-size: 10px; font-style: normal; color: var(--sea); }
+.showtime.few em { color: var(--coral); }
+.showtime.soldout,
+.showtime:disabled { opacity: 0.45; cursor: not-allowed; }
+.showtime.selected { border-color: var(--sea); background: var(--sea-light); }
+
+.movie-book {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 12px;
+  padding: 10px 12px;
+  border-radius: 6px;
+  background: #f5f7f2;
+  font-size: 12px;
+}
+
+.book-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 12px;
+  border: 0;
+  border-radius: 5px;
+  background: var(--sea);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.book-button.ego { background: #5b46a8; }
+
+.movie-note {
+  margin: 10px 0 0;
+  color: var(--muted);
+  font-size: 10px;
+}

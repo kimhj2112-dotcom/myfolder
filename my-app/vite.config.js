@@ -2,6 +2,7 @@ import react from '@vitejs/plugin-react'
 import { defineConfig } from 'vite'
 import { syncCalendar } from './scripts/sync-calendar.mjs'
 import { fetchNaverBlog } from './scripts/naver-blog.mjs'
+import { theaterList, megaboxShowtimes, startCgvSeatsJob, startBookingJob, getJob } from './scripts/movie-booking.mjs'
 
 const AUTO_SYNC_MS = 15 * 60 * 1000
 
@@ -9,6 +10,20 @@ function sendJson(res, status, body) {
   res.statusCode = status
   res.setHeader('Content-Type', 'application/json; charset=utf-8')
   res.end(JSON.stringify(body))
+}
+
+function readJson(req) {
+  return new Promise((resolve, reject) => {
+    let body = ''
+    req.on('data', (chunk) => {
+      body += chunk
+      if (body.length > 20000) reject(new Error('요청이 너무 큽니다.'))
+    })
+    req.on('end', () => {
+      try { resolve(body ? JSON.parse(body) : {}) } catch { reject(new Error('JSON 형식이 아닙니다.')) }
+    })
+    req.on('error', reject)
+  })
 }
 
 // 대시보드가 호출하는 엔드포인트 (개발 서버 전용)
@@ -31,6 +46,29 @@ function dashboardApi() {
           sendJson(res, 200, { syncedAt: payload.syncedAt })
         } catch (error) {
           sendJson(res, 500, { error: error.message })
+        }
+      })
+
+      // 영화 예매 (광주 CGV · 메가박스)
+      server.middlewares.use('/api/movies', async (req, res) => {
+        const url = new URL(req.url, 'http://localhost')
+        try {
+          if (req.method === 'GET' && url.pathname === '/theaters') return sendJson(res, 200, theaterList())
+          if (req.method === 'GET' && url.pathname === '/showtimes') {
+            const params = Object.fromEntries(url.searchParams)
+            if (params.chain === 'megabox') return sendJson(res, 200, await megaboxShowtimes(params))
+            if (params.chain === 'cgv') return sendJson(res, 202, { job: startCgvSeatsJob(params) })
+            return sendJson(res, 400, { error: '영화관을 골라 주세요.' })
+          }
+          if (req.method === 'POST' && url.pathname === '/book') return sendJson(res, 202, { job: startBookingJob(await readJson(req)) })
+          const jobMatch = url.pathname.match(/^\/jobs\/([\w-]+)$/)
+          if (req.method === 'GET' && jobMatch) {
+            const job = getJob(jobMatch[1])
+            return job ? sendJson(res, 200, { job }) : sendJson(res, 404, { error: '작업을 찾지 못했어요.' })
+          }
+          sendJson(res, 404, { error: '없는 주소입니다.' })
+        } catch (error) {
+          sendJson(res, error.status ?? 400, { error: error.message })
         }
       })
 

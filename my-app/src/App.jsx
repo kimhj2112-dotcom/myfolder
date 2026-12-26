@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import './App.css'
+import MovieBooking from './MovieBooking.jsx'
 
 const navItems = [
   { label: '홈', href: '#home' },
@@ -665,6 +666,8 @@ function App() {
                   : calendarStatus === 'loading' ? '일정을 불러오는 중이에요.' : '선택한 날짜에 일정이 없어요.'}
               </p>}
             </div>
+
+            <MovieBooking selectedDate={selectedDate} />
           </section>
 
           <section className="panel task-panel" id="tasks">
