@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import './App.css'
 import MovieBooking from './MovieBooking.jsx'
 import Shopping from './Shopping.jsx'
+import BugFixes from './BugFixes.jsx'
 
 const navItems = [
   { label: '홈', href: '#home' },
@@ -868,6 +869,8 @@ function App() {
             {isSyncingCalendar ? '동기화 중…' : '지금 동기화'}
           </button>
         </section>
+
+        <BugFixes />
       </main>
 
       <footer className="footer">

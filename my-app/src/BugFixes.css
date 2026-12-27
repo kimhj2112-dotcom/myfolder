@@ -1,0 +1,53 @@
+.bugfix-panel {
+  margin-top: 18px;
+}
+
+.bugfix-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 12px;
+  margin: 14px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.bugfix-item {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--coral);
+  border-radius: 7px;
+  background: #fbfcf9;
+}
+
+.bugfix-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.bugfix-project {
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--sea-light);
+  color: var(--sea);
+  font-weight: 700;
+}
+
+.bugfix-title {
+  color: var(--ink);
+  font-size: 14px;
+  line-height: 1.4;
+}
+
+.bugfix-detail {
+  margin: 0;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.6;
+}

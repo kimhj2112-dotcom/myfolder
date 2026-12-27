@@ -810,7 +810,7 @@ a { color: inherit; text-decoration: none; }
 .news-empty {
   padding: 20px 8px;
   color: var(--muted);
-  font-size: 11px;
+  font-size: 14px;
   line-height: 1.6;
   text-align: center;
 }
@@ -827,13 +827,13 @@ a { color: inherit; text-decoration: none; }
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 28px;
-  height: 28px;
+  width: 32px;
+  height: 32px;
   margin-top: 2px;
   border-radius: 8px;
   background: #eef8f4;
   color: var(--sea);
-  font-size: 10px;
+  font-size: 13px;
   font-weight: 700;
 }
 
@@ -847,13 +847,14 @@ a { color: inherit; text-decoration: none; }
 
 .news-headline {
   color: var(--ink);
-  font-size: 12px;
-  line-height: 1.55;
+  font-size: 16px;
+  font-weight: 500;
+  line-height: 1.5;
 }
 
 .news-meta {
   color: var(--muted);
-  font-size: 10px;
+  font-size: 13px;
 }
 
 .news-controls {
@@ -894,7 +895,7 @@ a { color: inherit; text-decoration: none; }
 
 .news-counter {
   color: var(--muted);
-  font-size: 10px;
+  font-size: 13px;
 }
 
 .connect-row {
