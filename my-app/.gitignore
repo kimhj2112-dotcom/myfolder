@@ -31,3 +31,6 @@ logs/
 
 # 네이버 블로그 ID
 blog.config.json
+
+# 쇼핑몰 연결 — 네이버 검색 API 키
+shopping.config.json

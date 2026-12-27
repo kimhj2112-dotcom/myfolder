@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import './App.css'
 import MovieBooking from './MovieBooking.jsx'
+import Shopping from './Shopping.jsx'
 
 const navItems = [
   { label: '홈', href: '#home' },
@@ -848,6 +849,8 @@ function App() {
             </div>
           </section>
         </div>
+
+        <Shopping />
 
         <section className="connect-row" aria-label="Google 서비스 연결">
           <span className="google-mark">G</span>

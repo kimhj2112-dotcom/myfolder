@@ -2,6 +2,7 @@ import react from '@vitejs/plugin-react'
 import { defineConfig } from 'vite'
 import { syncCalendar } from './scripts/sync-calendar.mjs'
 import { fetchNaverBlog } from './scripts/naver-blog.mjs'
+import { shoppingStatus, searchShopping } from './scripts/shopping.mjs'
 import { theaterList, megaboxShowtimes, startCgvSeatsJob, startBookingJob, getJob } from './scripts/movie-booking.mjs'
 
 const AUTO_SYNC_MS = 15 * 60 * 1000
@@ -69,6 +70,19 @@ function dashboardApi() {
           sendJson(res, 404, { error: '없는 주소입니다.' })
         } catch (error) {
           sendJson(res, error.status ?? 400, { error: error.message })
+        }
+      })
+
+      // 쇼핑몰 연결 (쿠팡 · 네이버쇼핑 · G마켓 · 옥션 · 11번가 · 당근)
+      server.middlewares.use('/api/shopping', async (req, res) => {
+        const url = new URL(req.url, 'http://localhost')
+        try {
+          if (req.method !== 'GET') return sendJson(res, 405, { error: 'GET만 지원합니다.' })
+          if (url.pathname === '/status') return sendJson(res, 200, await shoppingStatus())
+          if (url.pathname === '/search') return sendJson(res, 200, await searchShopping(Object.fromEntries(url.searchParams)))
+          sendJson(res, 404, { error: '없는 주소입니다.' })
+        } catch (error) {
+          sendJson(res, 400, { error: error.message })
         }
       })
 
