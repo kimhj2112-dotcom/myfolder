@@ -3,6 +3,7 @@ import './App.css'
 import MovieBooking from './MovieBooking.jsx'
 import Shopping from './Shopping.jsx'
 import BugFixes from './BugFixes.jsx'
+import DeployQueue from './DeployQueue.jsx'
 
 const navItems = [
   { label: '홈', href: '#home' },
@@ -670,6 +671,7 @@ function App() {
             </div>
 
             <MovieBooking selectedDate={selectedDate} />
+            <DeployQueue />
           </section>
 
           <section className="panel task-panel" id="tasks">

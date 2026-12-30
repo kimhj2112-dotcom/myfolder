@@ -3,6 +3,7 @@ import { defineConfig } from 'vite'
 import { syncCalendar } from './scripts/sync-calendar.mjs'
 import { fetchNaverBlog } from './scripts/naver-blog.mjs'
 import { shoppingStatus, searchShopping } from './scripts/shopping.mjs'
+import { deployQueue } from './scripts/deploy-queue.mjs'
 import { theaterList, megaboxShowtimes, startCgvSeatsJob, startBookingJob, getJob } from './scripts/movie-booking.mjs'
 
 const AUTO_SYNC_MS = 15 * 60 * 1000
@@ -84,6 +85,14 @@ function dashboardApi() {
         } catch (error) {
           sendJson(res, 400, { error: error.message })
         }
+      })
+
+      // 배포할 콘텐츠 (allaboutdeploy 에서 아직 게시하지 않은 것) — 처음 열 때 기다리지 않게 미리 받아 둡니다.
+      deployQueue()
+      server.middlewares.use('/api/deploy-queue', async (req, res) => {
+        if (req.method !== 'GET') return sendJson(res, 405, { error: 'GET만 지원합니다.' })
+        const force = new URL(req.url, 'http://localhost').searchParams.has('refresh')
+        sendJson(res, 200, await deployQueue({ force }))
       })
 
       server.middlewares.use('/api/naver-blog', async (req, res) => {
