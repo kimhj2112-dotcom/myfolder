@@ -47,6 +47,7 @@ async function readRecords() {
   const flow = []
   const eleven = []
   const leonardo = []
+  const dreamina = []
 
   if (makelong) {
     const names = (await list(path.join(makelong, 'jobs'))).filter((name) => name.endsWith('.json'))
@@ -93,13 +94,13 @@ async function readRecords() {
     }
   }
   const checks = (await readJson(checksPath)) ?? {}
-  for (const [id, records] of Object.entries({ flow, eleven, leonardo })) {
+  for (const [id, records] of Object.entries({ flow, eleven, leonardo, dreamina })) {
     if (checks[id]) records.push({ ...checks[id], known: true, from: '직접 확인' })
   }
 
   // 잔액을 읽은 기록이 있으면 "로그인 필요" 기록보다 먼저 씁니다.
   const leonardoKnown = latest(leonardo.filter((record) => record.known))
-  return { flow: latest(flow), eleven: latest(eleven), leonardo: leonardoKnown ?? latest(leonardo), found: Boolean(makelong || makeshort) }
+  return { flow: latest(flow), eleven: latest(eleven), leonardo: leonardoKnown ?? latest(leonardo), dreamina: latest(dreamina), found: Boolean(makelong || makeshort) }
 }
 
 async function elevenLive() {
@@ -125,6 +126,7 @@ async function credits() {
       { id: 'flow', name: '구글 Flow', use: '영상', unit: '크레딧', value: records.flow?.value ?? null, rule: '매일 무료 50', at: records.flow?.at, from: records.flow?.from, url: 'https://labs.google/fx/tools/flow' },
       { id: 'eleven', name: '일레븐랩스', use: '목소리', unit: '크레딧', value: eleven?.value ?? null, limit: eleven?.limit ?? 10000, rule: '매달 무료 10,000', at: eleven?.at, from: eleven?.from, url: 'https://elevenlabs.io/app/subscription' },
       { id: 'leonardo', name: 'Leonardo AI', use: '이미지', unit: '토큰', value: leo?.known ? leo.value : null, limit: 150, rule: '매일 무료 150', state: leo?.login ? '로그인 필요' : '', at: leo?.at, from: leo?.from, url: 'https://app.leonardo.ai/' },
+      { id: 'dreamina', name: 'Dreamina', use: '영상', unit: '크레딧', value: records.dreamina?.value ?? null, rule: '매일 무료 크레딧', at: records.dreamina?.at, from: records.dreamina?.from, url: 'https://dreamina.capcut.com/ai-tool/home' },
       { id: 'muse', name: 'Muse Video 2', use: '영상', unit: '크레딧', value: null, rule: '무료 분량 확인 안 됨', state: '확인 필요', url: 'https://muse.ai/' },
     ],
   }
@@ -132,7 +134,7 @@ async function credits() {
 
 const today = () => new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Seoul' }).format(new Date())
 const isDay = (text) => /^\d{4}-\d{2}-\d{2}$/.test(text ?? '')
-const OWNED = /flow|veo|leonardo|eleven|muse/i
+const OWNED = /flow|veo|leonardo|eleven|muse|dreamina/i
 // 신청 · 추천 코드 · 구독이 필요한 것은 "그냥 받는 무료"가 아닙니다.
 const NOT_FREE = /추천|구독|신청|파트너|affiliate|partner|creator|elite|캐시백|cashback/i
 
