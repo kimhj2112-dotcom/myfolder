@@ -9,6 +9,8 @@ import { fileURLToPath } from 'node:url'
 import path from 'node:path'
 
 const picksPath = path.join(path.dirname(fileURLToPath(import.meta.url)), 'deal-picks.json')
+// 화면에서 직접 확인한 잔액 {"leonardo": {"value": 150, "at": "..."}} — PC마다 따로 (GitHub 제외)
+const checksPath = path.join(path.dirname(picksPath), '..', 'credit-checks.json')
 const FREESEARCH_URL = (process.env.FREESEARCH_URL ?? 'http://127.0.0.1:8880').replace(/\/$/, '')
 const CACHE_MS = 60 * 1000
 
@@ -90,7 +92,14 @@ async function readRecords() {
       }
     }
   }
-  return { flow: latest(flow), eleven: latest(eleven), leonardo: latest(leonardo), found: Boolean(makelong || makeshort) }
+  const checks = (await readJson(checksPath)) ?? {}
+  for (const [id, records] of Object.entries({ flow, eleven, leonardo })) {
+    if (checks[id]) records.push({ ...checks[id], known: true, from: '직접 확인' })
+  }
+
+  // 잔액을 읽은 기록이 있으면 "로그인 필요" 기록보다 먼저 씁니다.
+  const leonardoKnown = latest(leonardo.filter((record) => record.known))
+  return { flow: latest(flow), eleven: latest(eleven), leonardo: leonardoKnown ?? latest(leonardo), found: Boolean(makelong || makeshort) }
 }
 
 async function elevenLive() {

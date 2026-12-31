@@ -34,3 +34,5 @@ blog.config.json
 
 # 쇼핑몰 연결 — 네이버 검색 API 키
 shopping.config.json
+
+credit-checks.json
