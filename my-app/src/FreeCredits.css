@@ -1,0 +1,114 @@
+.free-credits {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+  gap: 18px;
+  margin-top: 14px;
+  padding: 12px 16px 14px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: var(--white);
+  box-shadow: var(--shadow);
+}
+
+.credit-group { min-width: 0; }
+
+.credit-group h2 {
+  margin: 0 0 8px;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.credit-list,
+.deal-list {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.deal-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+
+.credit,
+.deal {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+  padding: 9px 11px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  color: var(--ink);
+  text-decoration: none;
+}
+
+a.credit:hover,
+a.deal:hover { border-color: var(--sea); }
+
+.credit-name {
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.credit-name small {
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 400;
+}
+
+.credit strong {
+  color: var(--sea);
+  font-size: 20px;
+  line-height: 1.25;
+}
+
+.credit strong small {
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 500;
+}
+
+.credit.unknown strong {
+  color: #8a3f2b;
+  font-size: 14px;
+  line-height: 25px;
+}
+
+.credit-note {
+  margin: 0;
+  color: #5f726e;
+  font-size: 11px;
+  line-height: 1.45;
+}
+
+.deal.sale { background: #fdf5f1; }
+.deal.free { background: #f1f8f4; }
+
+.deal-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+}
+
+.deal-top em {
+  padding: 1px 7px;
+  border-radius: 4px;
+  background: var(--sea);
+  color: #fff;
+  font-style: normal;
+  font-weight: 700;
+}
+
+.deal.sale .deal-top em { background: #b4513a; }
+.deal-left { color: #8a3f2b; font-weight: 600; }
+.deal strong { font-size: 13px; }
+.deal-benefit { font-size: 12px; }
+
+@media (max-width: 1100px) {
+  .free-credits { grid-template-columns: 1fr; }
+}
+
+@media (max-width: 640px) {
+  .credit-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .deal-list { grid-template-columns: 1fr; }
+}

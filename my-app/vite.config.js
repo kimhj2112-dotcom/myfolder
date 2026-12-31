@@ -4,6 +4,7 @@ import { syncCalendar } from './scripts/sync-calendar.mjs'
 import { fetchNaverBlog } from './scripts/naver-blog.mjs'
 import { shoppingStatus, searchShopping } from './scripts/shopping.mjs'
 import { deployQueue } from './scripts/deploy-queue.mjs'
+import { freeCredits } from './scripts/free-credits.mjs'
 import { theaterList, megaboxShowtimes, startCgvSeatsJob, startBookingJob, getJob } from './scripts/movie-booking.mjs'
 
 const AUTO_SYNC_MS = 15 * 60 * 1000
@@ -93,6 +94,16 @@ function dashboardApi() {
         if (req.method !== 'GET') return sendJson(res, 405, { error: 'GET만 지원합니다.' })
         const force = new URL(req.url, 'http://localhost').searchParams.has('refresh')
         sendJson(res, 200, await deployQueue({ force }))
+      })
+
+      // 무료 크레딧 보유현황 · 추천 특가 (맨 윗줄)
+      server.middlewares.use('/api/free-credits', async (req, res) => {
+        if (req.method !== 'GET') return sendJson(res, 405, { error: 'GET만 지원합니다.' })
+        try {
+          sendJson(res, 200, await freeCredits())
+        } catch (error) {
+          sendJson(res, 500, { status: 'error', error: error.message })
+        }
       })
 
       server.middlewares.use('/api/naver-blog', async (req, res) => {

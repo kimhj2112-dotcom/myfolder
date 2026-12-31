@@ -1,0 +1,24 @@
+[
+  {
+    "slot": "sale",
+    "tool": "Krea",
+    "title": "새해 할인 — Max 연간 70%",
+    "benefit": "Max 월 $28 (연간 결제) · 월 60,000 유닛",
+    "until": "2027-01-10",
+    "url": "https://www.krea.ai/pricing",
+    "reason": "마감이 남은 특가 중 할인율이 가장 크고, 공식 요금 화면에서 70%를 확인했어요.",
+    "caution": "1년 치를 한 번에 결제 · 다음 해는 정상가로 갱신될 수 있어요",
+    "checkedAt": "2026-12-31"
+  },
+  {
+    "slot": "free",
+    "tool": "Dreamina",
+    "title": "매일 무료 크레딧",
+    "benefit": "미국 기준 하루 120 · 나라마다 달라요",
+    "until": "2027-01-31",
+    "url": "https://dreamina.capcut.com/",
+    "reason": "결제 없이 매일 다시 채워져서, Flow 무료 몫을 다 쓴 날 이어 쓰기 좋아요.",
+    "caution": "한국 계정의 하루 양은 확인하지 못했어요",
+    "checkedAt": "2026-12-31"
+  }
+]

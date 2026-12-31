@@ -4,6 +4,7 @@ import MovieBooking from './MovieBooking.jsx'
 import Shopping from './Shopping.jsx'
 import BugFixes from './BugFixes.jsx'
 import DeployQueue from './DeployQueue.jsx'
+import FreeCredits from './FreeCredits.jsx'
 
 const navItems = [
   { label: '홈', href: '#home' },
@@ -542,6 +543,8 @@ function App() {
 
   return (
     <div className="shell">
+      <FreeCredits />
+
       <header className="topbar">
         <a className="brand" href="#home" aria-label="파도 홈">
           <span className="brand-mark"><Icon name="waves" /></span>
