@@ -5,6 +5,7 @@ import Shopping from './Shopping.jsx'
 import BugFixes from './BugFixes.jsx'
 import DeployQueue from './DeployQueue.jsx'
 import FreeCredits from './FreeCredits.jsx'
+import BlogConnect from './BlogConnect.jsx'
 
 const navItems = [
   { label: '홈', href: '#home' },
@@ -713,7 +714,7 @@ function App() {
                   {blog.status === 'ready'
                     ? `네이버 블로그 · ${blog.posts.length}개 글 자동 불러옴`
                     : blog.status === 'missing'
-                      ? '네이버 블로그 ID 를 연결해 주세요'
+                      ? '내 네이버 블로그를 연결해 주세요'
                       : blog.status === 'error' ? '블로그를 불러오지 못했어요' : '네이버 블로그를 불러오는 중'}
                 </p>
               </div>
@@ -742,11 +743,11 @@ function App() {
                     </a>
                   </article>
                 )
-              }) : (
+              }) : blog.status === 'missing' ? (
+                <BlogConnect onConnected={setBlog} />
+              ) : (
                 <p className="empty-agenda">
-                  {blog.status === 'missing'
-                    ? 'my-app/blog.config.json 에 {"naverBlogId": "내 블로그 ID"} 를 적으면 최근 글이 자동으로 보여요.'
-                    : blog.status === 'error'
+                  {blog.status === 'error'
                       ? `${blog.error ?? '연결 오류'} · 새로고침을 눌러 다시 시도해 주세요.`
                       : blog.status === 'ready' ? '아직 공개된 글이 없어요.' : '최근 글을 가져오는 중이에요.'}
                 </p>

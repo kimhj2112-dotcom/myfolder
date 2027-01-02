@@ -1,0 +1,29 @@
+.blog-connect {
+  display: grid;
+  gap: 9px;
+  padding: 12px 0;
+}
+
+.blog-connect label {
+  color: #5f726e;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.blog-connect div {
+  display: flex;
+  gap: 8px;
+}
+
+.blog-connect input {
+  flex: 1;
+  min-width: 0;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  background: #fff;
+  color: var(--ink);
+  font-size: 13px;
+}
+
+.blog-connect .connect-button { flex: none; }

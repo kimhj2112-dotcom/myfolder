@@ -1,7 +1,7 @@
 import react from '@vitejs/plugin-react'
 import { defineConfig } from 'vite'
 import { syncCalendar } from './scripts/sync-calendar.mjs'
-import { fetchNaverBlog } from './scripts/naver-blog.mjs'
+import { connectNaverBlog, fetchNaverBlog } from './scripts/naver-blog.mjs'
 import { shoppingStatus, searchShopping } from './scripts/shopping.mjs'
 import { deployQueue } from './scripts/deploy-queue.mjs'
 import { freeCredits } from './scripts/free-credits.mjs'
@@ -107,6 +107,15 @@ function dashboardApi() {
       })
 
       server.middlewares.use('/api/naver-blog', async (req, res) => {
+        if (req.method === 'POST') {
+          // JSON 만 받아서 다른 사이트의 폼이 설정을 바꾸지 못하게 합니다.
+          if (!req.headers['content-type']?.startsWith('application/json')) return sendJson(res, 415, { error: 'JSON만 지원합니다.' })
+          try {
+            return sendJson(res, 200, await connectNaverBlog((await readJson(req)).blog))
+          } catch (error) {
+            return sendJson(res, 400, { error: error.message })
+          }
+        }
         try {
           const force = new URL(req.url, 'http://localhost').searchParams.has('refresh')
           sendJson(res, 200, await fetchNaverBlog({ force }))

@@ -1,7 +1,7 @@
 // 네이버 블로그 RSS(https://rss.blog.naver.com/<블로그ID>.xml)를 받아 최근 글 목록으로 바꿉니다.
 // 블로그 ID 는 blog.config.json 의 {"naverBlogId": "..."} 에 적습니다. (GitHub 제외)
 import dns from 'node:dns'
-import { readFile } from 'node:fs/promises'
+import { readFile, writeFile } from 'node:fs/promises'
 import { fileURLToPath } from 'node:url'
 import path from 'node:path'
 
@@ -50,17 +50,39 @@ function toPost(block) {
   }
 }
 
+// "myblog" · "blog.naver.com/myblog" · "https://m.blog.naver.com/myblog/2231..." 에서 ID 만 꺼냅니다.
+export function parseBlogId(input) {
+  const text = String(input ?? '').trim()
+  const id = text.match(/blog\.naver\.com\/(?:[\w.]+\?(?:.*&)?blogId=)?([\w-]+)/i)?.[1] ?? text
+  return /^[\w-]{3,40}$/.test(id) ? id : ''
+}
+
+// 대시보드에서 입력한 블로그를 연결합니다. 글 목록을 실제로 받아 본 뒤에만 저장합니다.
+export async function connectNaverBlog(input) {
+  const id = parseBlogId(input)
+  if (!id) throw new Error('블로그 ID 나 주소를 다시 확인해 주세요. (예: blog.naver.com/내아이디)')
+  const payload = await loadBlog(id)
+  await writeFile(configPath, `${JSON.stringify({ naverBlogId: id }, null, 2)}\n`)
+  return payload
+}
+
 export async function fetchNaverBlog({ force = false } = {}) {
   const id = await readBlogId()
   if (!id) return { status: 'missing', posts: [] }
   if (!force && cache.payload && cache.id === id && Date.now() - cache.at < CACHE_MS) return cache.payload
+  return loadBlog(id)
+}
 
+async function loadBlog(id) {
   const response = await fetch(`https://rss.blog.naver.com/${encodeURIComponent(id)}.xml`, {
     headers: { 'User-Agent': 'Mozilla/5.0 (pado-dashboard)' },
     signal: AbortSignal.timeout(20000),
   })
   if (!response.ok) throw new Error(`네이버 블로그 RSS 요청 실패 (HTTP ${response.status})`)
   const xml = await response.text()
+  // 없는 블로그도 200 으로 오지만 제목이 비어 있습니다.
+  const blogTitle = tag(xml.split('<item>')[0], 'title')
+  if (!blogTitle) throw new Error('블로그를 찾지 못했어요. ID 를 확인해 주세요.')
   const posts = [...xml.matchAll(/<item>([\s\S]*?)<\/item>/g)]
     .map((match) => { try { return toPost(match[1]) } catch { return null } })
     .filter(Boolean)
@@ -69,7 +91,7 @@ export async function fetchNaverBlog({ force = false } = {}) {
   const payload = {
     status: 'ready',
     blogUrl: `https://blog.naver.com/${id}`,
-    blogTitle: tag(xml.split('<item>')[0], 'title') || '네이버 블로그',
+    blogTitle,
     fetchedAt: new Date().toISOString(),
     posts,
   }
